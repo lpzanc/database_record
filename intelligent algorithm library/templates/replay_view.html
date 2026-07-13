@@ -1,0 +1,1411 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,inital-scale=1.0,maxium-scale=1.0,user-scalable=no">
+    <title>场景库管理系统</title>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js?v=20260612"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js?v=20260612"></script>
+
+    <style>
+            /*全局样式*/
+            *{
+                box-sizing:border-box;
+                margin: 0;
+                padding:0;
+            }
+            body {
+                font-family: "Microsoft YaHei",Arial,sans-serif;
+                background-color: #f5f7fa;
+                padding:20px;
+                line-height:1.6;
+            }
+            .container {
+                max-width:800px;
+                max-width: 800px;
+                margin: 0 auto;
+                background: #fff;
+                padding: 30px;
+                border-radius: 8px;
+                box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            }
+            .hidden {
+                display:none !important;
+                visibility: hidden;
+            }
+            .page{
+                display:block;
+            }
+            #status-box{
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                padding: 10px 20px;
+                border-radius: 4px;
+                color: #fff;
+                z-index: 1000;
+                display: none;
+            }
+            #status-success{
+                background:#67c23a;
+            }
+            #status-error{
+                background: #f56c6c;
+            }
+            h1, h2, h3 {
+                margin-bottom: 20px;
+                color: #333;
+                text-align: center;
+            }
+            h1 {
+                font-size: 26px;
+                margin-top: 20px;
+                color: #2c3e50;
+            }
+
+            h2 {
+                font-size: 22px;
+                border-left: 4px solid #007bff;
+                padding-left: 10px;
+                text-align: left;
+            }
+
+            h3 {
+                font-size: 18px;
+                margin-top: 25px;
+                margin-bottom: 15px;
+                text-align: left;
+                color: #34495e;
+            }
+            /*分组模块*/
+            .section {
+                background-color:#fdfdfd;
+                border: 1px solid #eee;
+                margin-bottom: 20px;
+                padding:15px 20px;
+                border-radius:6px;
+            }
+            /*表单布局*/
+            .form-group {
+                margin-bottom: 18px;
+            }
+            .form-group label {
+                display: block;
+                margin-bottom: 6px;
+                font-weight: 500;
+                color: #444;
+            }
+            /*选择框/文本域/输入框*/
+            input[type="text"],
+            select,
+            textarea {
+                width: 100%;
+                padding: 8px 12px;
+                border: 1px solid #ddd;
+                border-radius: 4px;
+                font-size: 14px;
+            }
+            textarea {
+                resize:vertiacl;
+                min-height:80px;
+            }
+            /*按钮*/
+            .btn {
+                padding:10px 20px;
+                border:none;
+                border-radius:4px;
+                cursor:pointer;
+                font-size:14px;
+                font-weight: 500;
+                transition:all 0.2s;
+                color:#fff;
+                white-space:nowrap;
+            }
+            .btn:hover {
+                opacity:0.9;
+                transform: translateY(-1px);
+            }
+
+            .btn-group {
+                margin:15px 0;
+                display:flex;
+                gap:10px;
+                justify-content: space-between;
+            }
+
+            .btn-group .btn {
+                flex:1;
+                max-width:100px;
+                text-align:center;
+            }
+             /* 主按钮（蓝色） */
+            .btn-primary {
+                background-color: #409eff;
+            }
+            .btn-primary:hover {
+                background-color: #66b1ff;
+            }
+
+            /* 成功按钮（绿色） */
+            .btn-success {
+                background-color: #67c23a;
+            }
+            .btn-success:hover {
+                background-color: #85ce61;
+            }
+
+            /* 警告按钮（橙色） */
+            .btn-warning {
+                background-color: #e6a23c;
+            }
+            .btn-warning:hover {
+                background-color: #e8b86f;
+            }
+
+            /* 危险按钮（红色） */
+            .btn-danger {
+                background-color: #f56c6c;
+            }
+            .btn-danger:hover {
+                background-color: #f78989;
+             }
+
+            .btn-light {
+                background-color: #9fc9f0;
+                color:#333;
+                border:1px solid #cbd8e5;
+            }
+
+             /* 提示文字 */
+            .hint {
+                font-size: 12px;
+                color: #666;
+                margin-top: 5px;
+            }
+
+     
+            #page-welcome {
+                text-align: center;
+                padding: 60px 0;
+            }
+
+            /* 必填星号 */
+            .form-group label span {
+                color: red;
+            }
+
+
+           /*搜索页面*/ 
+
+        .search-container { margin-bottom: 20px; display: flex;flex-direction: column; gap: 20px; align-items: center; }
+        .search-box {background:white; padding:15px 20px; border-radius: 8px; box-shadow:0 2px 4px rgba(0, 0, 0, 0.05); display:flex; align-items: center; gap:10px;}
+        .search-input { padding: 8px 10px; width: 300px; border: 1px solid #ccc; border-radius: 4px; outline:none;}
+        .search-btn { padding: 8px 16px; background-color: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; }
+        .search-btn:hover { background-color: #0056b3; }
+
+        /* 横向滚动条:overflow-x:auto(超过容器大小出现滚动条)；scroll(滚动条一直出现，不限制于窗口大小)*/
+        .table-wrapper { overflow-x: scroll; background: white; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+
+        table.excel-table {
+            width: 100%;
+            border-collapse: collapse; /* 合并边框 */
+            font-size: 12px;
+            min-width: 2000px; /*存在17列之多，避免列多挤压变形*/
+        }
+
+        /* 单元格通用样式 */
+        table.excel-table th,
+        table.excel-table td {
+            border: 1px solid #999; 
+            padding: 6px 8px;
+            text-align: center; 
+            vertical-align: middle;
+            white-space: nowrap; 
+        }
+
+        /* 表头特定样式 */
+        table.excel-table thead th {
+            background-color: #D9E1F2; 
+            font-weight: bold; 
+            color: #000;
+        }
+
+        /* 数据行样式 */
+        table.excel-table tbody tr:hover { background-color: #f0f0f0; }
+
+        /* 特殊列宽控制 (可选) */
+        .col-id { width: 50px; }
+        .col-name { width: 150px; }
+        .col-desc { max-width: 300px; white-space: normal !important; } /* 描述列允许换行 */
+
+        .status-msg {padding:10px; margin:10px 0;border-radius: 4px; text-align:center; display: none;}
+        .status-success {background: #f0f9eb; color:#67c23a; border:1px solid #e1f3d8;}
+        .status-error {background:#fef0f0; color: #f56c6c; border:1px solid #fde2e2;}
+
+        /*图片预览*/
+        .img-preview {max-width: 100px; max-height: 100px; margin-top: 5px; dispaly:none;}
+
+
+    </style>
+</head>
+<body>
+    <!--状态提示框-->
+    <div id="status-box"></div>
+    <!--主容器-->
+    <div class="container">
+        <!--首页-->
+        <div id="page-welcome" class="page">
+            <h1>欢迎使用场景库</h1>
+            <p style="text-align: center;font-size: 16px;color:rgb(159, 196, 159)"></p>
+            <div class="btn-group">
+                 <button class=" btn btn-primary" onclick="goToPage('page-menu')" >进入系统</button>    
+            </div>
+        </div>
+  <!-- </div>--> 
+    <!--功能选择-->
+    <div id="page-menu" class="page hidden">
+       <h2>功能选择</h2> 
+       <div style="display:flex;flex-wrap:wrap;gap:5px;max-width: 260px;">       
+            <button class="btn btn-success" onclick="initAddPage()" style="flex:1;">增加</button>
+            <button class="btn btn-warning" onclick="initEditPage()"style="flex:1;">修改</button>
+            <button class="btn btn-danger" onclick="initDeletePage()"style="flex:1;">删除</button>
+            <button class="btn btn-primary" onclick="initSearchPage()"style="flex:1;">查询&导出</button>
+        </div>
+       <div class="btn-group">
+            <button class="btn btn-light" onclick="goToPage('page-welcome')">返回首页</button>
+       </div>
+    </div>
+
+    <!--增加页面-->
+    <div id="page-add" class="page hidden">
+        <h2>增加页面</h2>
+        <form id="form-add" enctype="multipart/form-data">
+            <div class="section">
+                <h3>数据填写</h3>
+                <div class="form-group">
+                    <label>类别<span style="color:red">*</span></label>
+                    <div style="display:flex;gap:8px;align-items:center">
+                        <select name="category" id="add-category" required style="flex:1;">
+                            <option value="">请选择类别</option>
+                            <option value="智慧交通与车辆">智慧交通与车辆</option>
+                            <option value="工业制造与电力">工业制造与电力</option>
+                            <option value="国防与边境安全">国防与边境安全</option>
+                            <option value="智慧城市与公共安全">智慧城市与公共安全</option>
+                            <option value="智慧农业与林业">智慧农业与林业</option>
+                            <option value="基建与工程安全">基建与工程安全</option>
+                            <option value="文化遗产与教育娱乐">文化遗产与教育娱乐</option>
+                            <option value="医疗健康领域">医疗健康领域</option>
+                        </select>
+                        <button type="button" class="btn btn-light" onclick="toggleNewCategory()">新增类别</button>
+                    </div>
+                </div>
+                    
+                    <!--新增类别提示-->
+                    <div class="form-group hidden" id="newCategoryGroup">
+                        <label style="font-size:0.9em;color:#666;">输入新类别名称</label>
+                        <div style="display:flex; gap:8px; margin-top: 5px;">
+                            <input type="text" id="newCategoryName" placeholder="例如：智慧交通" class="form-control" style="flex:1;">
+                            <button type="button" class="btn btn-success" onclick="saveNewCategory()">确认</button>
+                        <button type="button" class="btn btn-secondary" onclick="toggleNewCategory()" style="background:#ccc;color:white;">取消</button>
+                        </div>
+                    </div>
+                
+                <!--其他数据-->
+                <div class="form-group">
+                    <label>场景名称<span style="color:red">*</span></label>
+                    <input type="text" name="scene_name" placeholder="请输入场景名称" required>
+                </div>
+                <div class="form-group">
+                    <label>场景说明</label>
+                    <textarea name="scene_desc" rows="3" placeholder="请输入详细场景说明"></textarea>
+                </div>
+            </div>
+
+                <div class="section">
+                    <h3>数据集</h3>
+                    <div class="form-group">
+                        <label>数据集链接</label>
+                        <input type="text" name="dataset_link" placeholder="https://">
+                    </div>
+                    <div class="form-group">
+                        <label>数据集简介</label>
+                        <textarea name="dataset_desc" placeholder="数据集详细说明"></textarea>
+                    </div>
+                    <!--算法类型增加，后续可在此增加新的算法类型-->
+                    <div class="form-group">
+                        <label>算法类型</label>
+                        <select name="algo_type" id="add-algo">
+                            <option value="">选择算法</option>
+                            <option value="yolov5-s-目标检测">YOLOv5s - 目标检测</option>
+                            <option value="yolov8-s-目标检测">YOLOv8s - 目标检测</option>
+                            <option value="PolyLaneNet">PolyLaneNet - 车道线检测</option>
+                            <option value="PolyLaneNet">YOLOv8-seg</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <h3>PC端验证</h3>
+                    <div class="form-group">
+                        <label>结果图例1</label>
+                        <input type="file" name="pc_result_img_1" accept="image/*" onchange="previewImage(this, 'preview-pc1')">
+                        <img id="preview-pc1" class="img-preview">
+                    </div>
+                   <div class="form-group">
+                        <label>结果图例2</label>
+                        <input type="file" name="pc_result_img_2" accept="image/*" onchange="previewImage(this, 'preview-pc2')">
+                        <img id="preview-pc2" class="img-preview">
+                    </div>
+                    <div class="form-group">
+                        <label>精度信息图</label>
+                        <input type="file" name="pc_accuracy_img" accept="image/*" onchange="previewImage(this, 'preview-acc')">
+                        <img id="preview-acc" class="img-preview">
+                    </div>
+                    <div class="form-group">
+                        <label>模型mAP<span style="color:red">*</span></label>
+                        <input type="text" name="map_avl" placeholder="" required>
+                    </div>
+                </div>
+                
+                <div class="section">
+                    <h3>板端测试</h3>
+                    <div class="form-group">
+                        <label>原图</label>
+                        <input type="file" name="board_raw_img" accept="image/*" onchange="previewImage(this, 'preview-raw')">
+                        <img id="preview-raw" class="img-preview">
+                    </div>
+                    <div class="form-group">
+                        <label>pt推理图</label>
+                        <input type="file" name="board_pt_img" accept="image/*" onchange="previewImage(this, 'preview-pt')">
+                        <img id="preview-pt" class="img-preview">
+                    </div>
+                    <div class="form-group">
+                        <label>单核bin推理图</label>
+                        <input type="file" name="board_bin_img" accept="image/*" onchange="previewImage(this, 'preview-bin')">
+                        <img id="preview-bin" class="img-preview">
+                    </div>
+                    <div class="form-group">
+                        <label>精度及推理时长</label>
+                        <textarea name="board_pref" row="2" placeholder=""></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>单核bin推理日志</label>
+                        <input type="file" name="board_log_img" accept="image/*" onchange="previewImage(this, 'preview-log')">
+                        <img id="preview-log" class="img-preview">
+                    </div>
+                    <!--bin文件保存格式，待定中-->
+                    <div class="form-group">
+                        <label>bin文件所在位置</label>
+                        <input type="text" id="binLocationDisplay" class="form-control" readonly placeholder="选择类别、场景名称后生成路径" >
+                        <input type="hidden" name="bin_location" id="binLocationInput">
+                        <small style="color:#888;">
+                            <i class="fa fa-info-circle"></i>
+                            路径规则：.../场景库/{类别}/{类别}-场景{x}-【{场景名称}】-{算法}
+                        </small>
+                        </div>
+                </div>
+
+                <div class="section">
+                    <h3>备注</h3>
+                    <div class="form-group">
+                        <label>文字备注</label>
+                        <textarea name="remark_text" rows="3" placeholder="请输入文字备注">
+                    </textarea>
+                </div>
+                    <div class="form-group">
+                    <label>图片备注</label>
+                    <input type="file" name="remark_img" accept="image/*" onchange="previewImage(this, 'preview-remark')">
+                    <img id="preview-remark" class="img-preview">
+                    <div class="hint">提示：优先显示图片备注。</div>
+                </div>
+            </div>
+
+            <div class="btn-group" style="text-align:center;">
+                <button type="submit" class="btn btn-light">保存</button>
+                <button type="button" class="btn btn-light" onclick="goToPage('page-menu')">返回菜单</button>
+            </div>
+        </form>
+       </div> 
+
+
+    <!--删除页面-->
+    <div id="page-delete" class="page hidden">
+    <h2>删除页面</h2>
+<!--删除类别-->
+    <div class="delete-option" style="border: 1px solid #f3867a; padding: 20px; border-radius: 8px; background-color: #fdf2f2;">
+        <h3 style="color:#e74c3c; margin-top:0;">删除整个类别</h3>
+        <p class="delete-warning" style="margin-bottom:15px;">
+            [提示：该操作将会删除该类别及其类别下的所有场景及其数据，且无法撤销。]
+        </p>
+        <div class="form-group">
+            <label>请选择类别</label>
+            <select id="delete-category-select" style="width:100%;padding:8px"></select>
+        </div>
+        <button class="btn btn-danger" onclick="ConfirmDeleteCategory()" style="width:100%;margin-top: 10px;">
+            删除该类别及所有数据
+        </button>
+    </div>
+
+    <hr>
+
+<!--删除具体场景-->
+    <div class="section" style="border: 1px solid #f1c40f; padding: 20px; border-radius: 8px; background-color: #fef9e7; margin-top: 20px;">
+        <h3 style="color:#f39c12; margin-top:0;">删除整个场景</h3>
+        <p class="hint" style="margin-bottom:15px;">
+            [提示：该操作将会删除该类别下的具体场景及其数据，且无法撤销。]
+        </p>
+        <div class="form-group" style="display: flex; gap: 10px;">
+            <select id="scene-del-category" style="flex:1; padding:8px;" onchange="loadScenesForDeletion()">
+                <option value="">选择类别</option>
+            </select>
+            <select id="scene-del-name" style="flex:1; padding:8px;">
+                <option value="">选择场景</option>
+            </select>
+        </div>
+        <button class="btn btn-warning" onclick="ConfirmDeleteScene()" style="width:100%;margin-top: 10px; color: #333;">
+            删除选中的场景
+        </button>
+    </div>
+
+    
+
+<!--删除具体数据-->
+    <div class="section">
+        <h3>精准数据删除</h3>
+        <p>精确到具体场景的具体数据进行删除</p>
+        
+        <div class="form-group" style="display:flex; gap:10px; margin-bottom: 15px;">
+            <select id="search-cat" style="flex:1; padding:8px;" onchange="loadScenesForSearch()">
+                <option value="">选择类别</option>
+            </select>
+            <select id="search-scene" style="flex:1; padding:8px;">
+                <option value="">选择场景 (可选)</option>
+            </select>
+            <button class="btn btn-primary" onclick="searchDataForDelete()" style="margin-top: 0; width: 120px;">搜索数据</button>
+        </div>
+
+        <div style="overflow-x:auto; border: 1px solid #ddd; border-radius: 4px;">
+            <table style="width:100%; border-collapse:collapse; font-size:13px; background:#fff;">
+                <thead style="background-color:#f8f9fa; position: sticky; top: 0;">
+                    <tr>
+
+                        <th style="padding:10px; border:1px solid #ddd; width:50px; text-align:center;">序号</th>
+                        <th style="padding:10px; border:1px solid #ddd;">场景名称</th>
+                        <th style="padding:10px; border:1px solid #ddd; background:#eef2f5;">场景说明<br><button class="btn-xs btn-danger" onclick="deleteColumnHeader('scene_desc')">删除</button></th>
+                        
+
+                        <th style="padding:10px; border:1px solid #ddd; background:#eef2f5;">数据集链接<br><button class="btn-xs btn-danger" onclick="deleteColumnHeader('dataset_link')">删除</button></th>
+                        <th style="padding:10px; border:1px solid #ddd; background:#eef2f5;">数据集简介<br><button class="btn-xs btn-danger" onclick="deleteColumnHeader('dataset_desc')">删除</button></th>
+                        
+
+                        <th style="padding:10px; border:1px solid #ddd; background:#eef2f5;">算法类型<br><button class="btn-xs btn-danger" onclick="deleteColumnHeader('algo_type')">删除</button></th>
+                        <th style="padding:10px; border:1px solid #ddd; background:#fff3cd;">结果图例1<br><button class="btn-xs btn-danger" onclick="deleteColumnHeader('pc_result_img_1')">删除</button></th>
+                        <th style="padding:10px; border:1px solid #ddd; background:#fff3cd;">结果图例2<br><button class="btn-xs btn-danger" onclick="deleteColumnHeader('pc_result_img_2')">删除</button></th>
+                        
+                        <th style="padding:10px; border:1px solid #ddd; background:#d4edda; color:#155724;">
+                            精度信息图
+                            <button class="btn-xs btn-danger" style="margin-left:5px;" onclick="deleteColumnHeader('pc_accurary_img')">删除</button>
+                        </th>
+                        
+                        <th style="padding:10px; border:1px solid #ddd; background:#d4edda; color:#155724;">
+                            板端测试-原图
+                            <button class="btn-xs btn-danger" style="margin-left:5px;" onclick="deleteColumnHeader('board_raw_img')">删除</button>
+                        </th>
+                        <th style="padding:10px; border:1px solid #ddd; background:#d4edda; color:#155724;">
+                            板端测试-pt推理图
+                            <button class="btn-xs btn-danger" style="margin-left:5px;" onclick="deleteColumnHeader('board_pt_img')">删除</button>
+                        </th>
+                        <th style="padding:10px; border:1px solid #ddd; background:#d4edda; color:#155724;">
+                            板端测试-单核bin推理图
+                            <button class="btn-xs btn-danger" style="margin-left:5px;" onclick="deleteColumnHeader('board_bin_img')">删除</button>
+                        </th>
+                        <th style="padding:10px; border:1px solid #ddd; background:#d4edda; color:#155724;">
+                            板端测试-单核bin推理日志
+                            <button class="btn-xs btn-danger" style="margin-left:5px;" onclick="deleteColumnHeader('board_log_img')">删除</button>
+                        </th>
+                                       
+                        <th style="padding:10px; border:1px solid #ddd; background:#eef2f5;">备注<br><button class="btn-xs btn-danger" onclick="deleteColumnHeader('remark_text')">删除</button></th>
+                    </tr>
+                </thead>
+                <tbody id="delete-table-body">
+                    <!-- 数据行由JS动态生成 -->
+                    <tr><td colspan="14" style="text-align: center; padding: 20px; color: #999;">请先选择类别并点击搜索</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+
+    <div class="btn-group" style="margin-top:20px;">
+        <button class="btn btn-light" onclick="goToPage('page-menu')">返回菜单</button>
+    </div>
+</div>
+
+<!-- 修改页面 -->
+<div id="page-edit" class="page hidden">
+  <h2>修改页面</h2>
+  
+  <div class="section" style="margin-bottom: 20px;">
+    <h3>请选择要修改的数据</h3>
+    <div class="form-group" style="display:flex; gap:10px; margin-bottom: 15px;">
+      <select id="edit-category" style="flex:1; padding:8px;" onchange="loadScenesForEdit()">
+        <option value="">选择类别</option>
+      </select>
+      <select id="edit-scene" style="flex:1; padding:8px;" onchange="loadSceneData()">
+        <option value="">选择场景</option>
+      </select>
+    </div>
+  </div>
+
+
+  <form id="form-edit" class="hidden" enctype="multipart/form-data">
+    <input type="hidden" name="record_id" id="edit-record-id"> <!--唯一ID-->
+    
+    <div class="section">
+      <h3>基本信息</h3>
+      <div class="form-group">
+        <label>类别</label>
+        <input type="text" id="edit-category-name" name="category" required>
+      </div>
+      <div class="form-group">
+        <label>场景名称</label>
+        <input type="text" name="scene_name" required>
+      </div>
+      <div class="form-group">
+        <label>场景说明</label>
+        <textarea name="scene_desc" rows="3"></textarea>
+      </div>
+    </div>
+
+    <div class="section">
+      <h3>数据集</h3>
+      <div class="form-group">
+        <label>数据集链接</label>
+        <input type="text" name="dataset_link">
+      </div>
+      <div class="form-group">
+        <label>数据集简介</label>
+        <textarea name="dataset_desc"></textarea>
+      </div>
+      <div class="form-group">
+        <label>算法类型</label>
+        <select name="algo_type" id="edit-algo-type">
+          <option value="">选择算法</option>
+          <option value="yolov5-s-目标检测">YOLOv5s - 目标检测</option>
+          <option value="yolov8-s-目标检测">YOLOv8s - 目标检测</option>
+          <option value="PolyLaneNet">PolyLaneNet - 车道线检测</option>
+          <option value="yolov8-seg-分割">YOLOv8-seg - 分割</option>
+        </select>
+      </div>
+    </div>
+
+<div class="section">
+  <h3>PC端验证</h3>
+  <div class="form-group">
+    <label>结果图例1 (当前: <span id="current-pc-img1"></span>)</label>
+    <input type="file" name="pc_result_img_1" accept="image/*" onchange="previewImage(this,'edit-preview-pc1')">
+    <img id="edit-preview-pc1" class="img-preview">
+  </div>
+  <div class="form-group">
+    <label>结果图例2 (当前: <span id="current-pc-img2"></span>)</label>
+    <input type="file" name="pc_result_img_2" accept="image/*" onchange="previewImage(this,'edit-preview-pc2')">
+    <img id="edit-preview-pc2" class="img-preview">
+  </div>
+  <div class="form-group">
+    <label>精度信息图 (当前: <span id="current-pc-acc"></span>)</label>
+    <input type="file" name="pc_accuracy_img" accept="image/*" onchange="previewImage(this,'edit-preview-acc')">
+    <img id="edit-preview-acc" class="img-preview">
+  </div>
+  <div class="form-group">
+    <label>模型mAP</label>
+    <input type="text" name="map_avl">
+  </div>
+</div>
+
+<div class="section">
+  <h3>板端测试</h3>
+  <div class="form-group">
+    <label>pt推理图 (当前: <span id="current-board-pt"></span>)</label>
+    <input type="file" name="board_pt_img" accept="image/*" onchange="previewImage(this,'edit-preview-pt')">
+    <img id="edit-preview-pt" class="img-preview">
+  </div>
+  <div class="form-group">
+    <label>单核bin推理图 (当前: <span id="current-board-bin"></span>)</label>
+    <input type="file" name="board_bin_img" accept="image/*" onchange="previewImage(this,'edit-preview-bin')">
+    <img id="edit-preview-bin" class="img-preview">
+  </div>
+  <div class="form-group">
+    <label>精度及推理时长</label>
+    <textarea name="board_pref" rows="2"></textarea>
+  </div>
+  <div class="form-group">
+    <label>单核bin推理日志 (当前: <span id="current-board-log"></span>)</label>
+    <input type="file" name="board_log_img" accept="image/*" onchange="previewImage(this,'edit-preview-log')">
+    <img id="edit-preview-log" class="img-preview">
+  </div>
+  <div class="form-group">
+    <label>bin文件所在位置</label>
+    <input type="text" name="bin_location" readonly>
+  </div>
+</div>
+
+<div class="section">
+  <h3>备注</h3>
+  <div class="form-group">
+    <label>文字备注</label>
+    <textarea name="remark_text" rows="3"></textarea>
+  </div>
+  <div class="form-group">
+    <label>图片备注 (当前: <span id="current-remark-img">无</span>)</label>
+    <input type="file" name="remark_img" accept="image/*" onchange="previewImage(this, 'edit-preview-remark')">
+    <img id="edit-preview-remark" class="img-preview">
+  </div>
+</div>
+
+    <div class="btn-group">
+      <button type="submit" class="btn btn-primary">保存修改</button>
+      <button type="button" class="btn btn-light" onclick="goToPage('page-menu')">返回菜单</button>
+    </div>
+  </form>
+</div>
+   
+<!--查找界面-->
+    <div id="page-search" class="page hidden">
+        <label>请输入场景名或关键词：</label>
+        <input type="text" id="keywordInput" class="search-input" placeholder="例如：智慧交通...">
+        <button onclick="performSearch()" class="search-btn">查 找</button>
+    
+
+    <!-- 表格展示 -->
+    <div class="table-wrapper">
+        <table class="excel-table" id="resultTable">
+            <thead>
+                <!-- 第一行：一级分类 -->
+                <tr>
+                    <th rowspan="3" class="col-id">类别</th>
+                    <th rowspan="3" style="width: 40px;">序号</th>
+                    <th rowspan="3" class="col-name">场景名称</th>
+                    <th rowspan="3" style="width: 100px;">场景说明</th>
+<!--rowspan纵向跨度；colspan:横向跨度-->
+                    <!-- 数据集 (跨2列) -->
+                    <th colspan="2">数据集</th>
+
+                    <th rowspan="3">算法类型</th>
+
+                    <th colspan="3">模型验证-pc端的测试结果</th>
+
+                    <th rowspan="3">模型mAP</th>
+
+                    <th colspan="5">模型验证-板端的测试结果</th>
+
+                    <th rowspan="3">bin文件所在位置</th>
+                    <th rowspan="3" style="width: 150px;">备注</th>
+                    <th rowspan="3" style="width: 100px;">录入时间</th>
+                </tr>
+
+                <!-- 第二行：二级分类 -->
+                <tr>
+                    <!-- 子列 -->
+                    <th>数据集链接</th>
+                    <th>数据集简介</th>
+
+
+                    <th>结果图例1</th>
+                    <th>结果图例2</th>
+                    <th>精度信息</th>
+
+                    <th>板端测试-原图</th>
+                    <th>板端测试-pt推理图</th>
+                    <th>板端测试-单核bin推理图</th>
+                    <th>板端测试-精度及推理时长</th>
+                    <th>板端测试-单核bin推理日志
+                </tr>
+
+
+            </thead>
+            <tbody id="tableBody">
+
+                <tr>
+                    <td colspan="20" style="text-align: center; color: #666; padding: 20px;">暂无数据，请在上方输入关键词搜索</td><!--列数-->
+                </tr>
+            </tbody>
+        </table>
+</div>
+<div style="text-align: center; margin-top: 20px;">
+        <button class="btn btn-success" onclick="exportToPDF()"> 导出PDF</button>
+        <button class="btn btn-light" onclick="goToPage('page-menu')" style="margin-left: 10px;">返回菜单</button>
+    </div>
+</div>
+
+</div>
+
+
+
+<script>
+    const API_BASE ='http://localhost:8080/api';//后端地址
+
+      // 通用工具函数 
+/*页面切换*/
+function goToPage(pageId) {
+    console.log(`[路由]正在切换到页面:${pageId}`);
+    //隐藏所有页面（只隐藏.page类的元素，不隐藏主容器）
+    document.querySelectorAll('.page').forEach(div => {
+        div.classList.add('hidden');
+    });
+    //显示目标页面
+    const targetPage = document.getElementById(pageId);
+    if (targetPage) {
+        targetPage.classList.remove('hidden');
+    } else {
+        console.error(`错误：找不到页面 ID "${pageId}"`);
+        showStatus(`页面加载失败:${pageId} 不存在`,'error');
+    }
+}
+
+//状态提示
+function showStatus(message, type = 'info') {
+    const statusBox = document.getElementById('status-box');
+    if (!statusBox) return; 
+
+    statusBox.textContent = message;
+    statusBox.className = `status-msg status-${type}`; 
+    statusBox.style.display = 'block';
+
+    setTimeout(() => {
+        statusBox.style.display = 'none';
+    }, 3000);
+}
+
+//图片预览
+function previewImage(input, previewId) {
+    const file = input.files[0];
+    if (file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const preview = document.getElementById(previewId);
+            if (preview) {
+                preview.src = e.target.result;
+                preview.style.display = 'block';
+            }
+        };
+        reader.readAsDataURL(file);
+    }
+}
+
+//  核心逻辑 
+
+
+async function loadCategories(selectId) {
+    const select = document.getElementById(selectId);
+
+
+    if (!select) {
+        console.warn(`警告：未找到 ID 为 "${selectId}" 的下拉框元素，已跳过。`);
+        return;
+    }
+
+    try {
+        const response = await fetch(`${API_BASE}/categories`);
+        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+
+        const categories = await response.json();
+
+        // 保留默认选项，清空其他
+        select.innerHTML = '<option value="">请选择</option>';
+
+        categories.forEach(cat => {
+            const opt = document.createElement('option');
+            opt.value = cat.name; // 使用 name 作为值
+            opt.textContent = cat.name;
+            select.appendChild(opt);
+        });
+    } catch (error) {
+        console.error('加载类别失败:', error);
+        showStatus('加载类别失败，请检查网络或后端服务', 'error');
+    }
+}
+//增加类别
+function toggleNewCategory(){
+    const group = document.getElementById('newCategoryGroup');
+    if (group) {
+        group.classList.toggle('hidden');
+    }
+}
+
+async function saveNewCategory() {
+    const input = document.getElementById('newCategoryName');
+    const newName = input.value.trim();
+    if (!newName){
+        showStatus('请输入类别名称','error');
+        return;
+    }
+    try {
+        // 发起POST请求到后端接口
+        const response = await fetch(`${API_BASE}/categories`, { 
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ name: newName })
+        });
+        
+        // 检查 HTTP 状态码
+        if (!response.ok) {
+            throw new Error(`Server Error: ${response.status}`);
+        }
+        
+        const result = await response.json();
+        
+        // 根据后端返回结果处理界面逻辑
+        if (result.status === 'success') {
+            showStatus(result.msg || '新增类别成功！', 'success');
+            
+            // 清空输入框并隐藏输入区域
+            input.value = '';
+            toggleNewCategory(); 
+            
+            // 刷新下拉框，新类别更新到下拉框
+            loadCategories('add-category');
+        } else {
+            showStatus(result.msg || '新增类别失败', 'error');
+        }
+        
+    } catch (error) {
+        console.error('保存新类别失败:', error);
+        showStatus('保存失败，请检查网络连接或后端服务', 'error');
+    }
+}
+   
+
+
+/*绑定“增加页面”的动态事件 (路径生成) */
+function bindAddPageEvents() {
+    const categorySelect = document.getElementById('add-category');
+    const sceneNameInput = document.querySelector('input[name="scene_name"]');
+    const algoSelect = document.getElementById('add-algo');
+    const binDisplay = document.getElementById('binLocationDisplay');
+    const binInput = document.getElementById('binLocationInput');
+
+    if (!categorySelect || !sceneNameInput || !algoSelect || !binDisplay || !binInput) {
+        console.error("错误：增加页面的表单元素缺失，无法绑定事件");
+        return;
+    }
+
+    const updateBinPath = () => {
+        const category = categorySelect.value;
+        const sceneName = sceneNameInput.value.trim(); // 去除首尾空格
+        const algo = algoSelect.value;
+
+        if (category && sceneName && algo) {
+            // 清洗文件名，防止非法字符破坏路径
+            const safeSceneName = sceneName.replace(/[\\/:*?"<>|]/g, '_');
+
+            const path = `/mnt/e283a6ab-be5e-4369-819e-39943d397d66/XTIC/场景库/${category}/${category}-场景1-【${safeSceneName}】-${algo}`;
+            binDisplay.value = path;
+            binInput.value = path;
+        } else {
+            binDisplay.value = '';
+            binInput.value = '';
+        }
+    };
+
+    // 绑定事件
+    categorySelect.onchange = updateBinPath;
+    sceneNameInput.oninput = updateBinPath; // 实时监听输入
+    algoSelect.onchange = updateBinPath;
+}
+
+/* 初始化“增加页面”*/
+function initAddPage() {
+    goToPage('page-add');
+
+    const form = document.getElementById('form-add');
+    if (form) form.reset();
+
+    // 清空预览图
+    document.querySelectorAll('.img-preview').forEach(img => {
+        img.src = '';
+        img.style.display = 'none';
+    });
+
+    // 重新绑定路径生成事件
+    bindAddPageEvents();
+
+    // 每次进入增加页面，尝试刷新一下类别列表，确保有最新数据
+    loadCategories('add-category');
+}
+
+//  页面初始化入口 
+
+document.addEventListener('DOMContentLoaded', () => {
+    // 统一初始化所有需要的下拉框
+    loadCategories('add-category');
+    loadCategories('edit-category');
+    loadCategories('delete-category-select');
+    loadCategories('delete-category-select-full');
+
+    // 绑定表单提交事件
+    const formAdd = document.getElementById('form-add');
+    if (formAdd) {
+        formAdd.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            const submitBtn = e.target.querySelector('button[type="submit"]');
+
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.textContent = '保存中...';
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/save`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                // 检查 HTTP 状态码
+                if (!response.ok) {
+                    throw new Error(`Server Error: ${response.status}`);
+                }
+
+                const result = await response.json();
+
+                if (result.status === 'success') {
+                    showStatus(result.msg, 'success');
+                    e.target.reset();
+
+                    // 重置界面状态
+                    document.querySelectorAll('.img-preview').forEach(img => {
+                        img.src = '';
+                        img.style.display = 'none';
+                    });
+                    const binDisplay = document.getElementById('binLocationDisplay');
+                    const binInput = document.getElementById('binLocationInput');
+                    if(binDisplay) binDisplay.value = '';
+                    if(binInput) binInput.value = '';
+
+                    // 保存成功后，刷新所有类别下拉框，让新类别立即可用
+                    loadCategories('add-category');
+                    loadCategories('edit-category');
+                    loadCategories('delete-category-select');
+
+                } else {
+                    showStatus(result.msg || '保存失败', 'error');
+                }
+            } catch (error) {
+                console.error('保存失败:', error);
+                showStatus('保存失败，请检查网络连接', 'error');
+            } finally {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = '保存数据';
+                }
+            }
+        });
+    }
+
+    // 修改页面 - 类别下拉框事件
+    const editCategorySelect = document.getElementById('edit-category');
+    if (editCategorySelect) {
+        editCategorySelect.addEventListener('change', async () => {
+            const categoryId = editCategorySelect.value;
+            if (!categoryId) return;
+
+            try {
+                const response = await fetch(`${API_BASE}/records?category=${encodeURIComponent(categoryId)}`);
+                const records = await response.json();
+                    
+                const sceneSelect = document.getElementById('edit-scene');
+                sceneSelect.innerHTML = '<option value="">选择场景</option>';
+                records.forEach(record => {
+                    const opt = document.createElement('option');
+                    opt.value = record.id;
+                    opt.textContent = record.scene_name;
+                    sceneSelect.appendChild(opt);
+                });
+            } catch (error) {
+                console.error('加载场景失败:', error);
+                showStatus('加载场景失败', 'error');
+            }
+        });
+    }
+
+    // 修改页面 - 场景下拉框事件
+    const editSceneSelect = document.getElementById('edit-scene');
+    if (editSceneSelect) {
+        editSceneSelect.addEventListener('change', async () => {
+            const recordId = editSceneSelect.value;
+            if (!recordId) return;
+
+            try {
+                const response = await fetch(`${API_BASE}/record/${recordId}`);
+                const record = await response.json();
+
+                if (record.error) {
+                    showStatus(record.error, 'error');
+                    return;
+                }
+
+                // 填充表单
+                document.getElementById('edit-record-id').value = record.id;
+                document.getElementById('edit-category-name').value = record.category;
+                document.querySelector('#form-edit [name="scene_name"]').value = record.scene_name;
+                document.querySelector('#form-edit [name="scene_desc"]').value = record.scene_desc;
+                document.querySelector('#form-edit [name="dataset_link"]').value = record.dataset_link;
+                document.querySelector('#form-edit [name="dataset_desc"]').value = record.dataset_desc;
+                document.querySelector('#form-edit [name="algo_type"]').value = record.algo_type;
+                document.querySelector('#form-edit [name="map_avl"]').value = record.map_avl;
+                document.querySelector('#form-edit [name="board_pref"]').value = record.board_pref;
+                document.querySelector('#form-edit [name="bin_location"]').value = record.bin_location;
+                document.querySelector('#form-edit [name="remark_text"]').value = record.remark_text;
+
+                // 更新图片路径显示
+                document.getElementById('current-pc-img1').textContent = record.pc_result_img_1 ? record.pc_result_img_1.split('/').pop() : '无';
+                document.getElementById('current-pc-img2').textContent = record.pc_result_img_2 ? record.pc_result_img_2.split('/').pop() : '无';
+                document.getElementById('current-pc-acc').textContent = record.pc_accuracy_img ? record.pc_accuracy_img.split('/').pop() : '无';
+                document.getElementById('current-board-pt').textContent = record.board_pt_img ? record.board_pt_img.split('/').pop() : '无';
+                document.getElementById('current-board-bin').textContent = record.board_bin_img ? record.board_bin_img.split('/').pop() : '无';
+                document.getElementById('current-board-log').textContent = record.board_log_img ? record.board_log_img.split('/').pop() : '无';
+                document.getElementById('current-remark-img').textContent = record.remark_img ? record.remark_img.split('/').pop() : '无';
+
+                // 显示表单
+                document.getElementById('form-edit').classList.remove('hidden');
+            } catch (error) {
+                console.error('加载记录失败:', error);
+                showStatus('加载记录失败', 'error');
+            }
+        });
+    }
+
+    // 修改页面 - 表单提交
+    const formEdit = document.getElementById('form-edit');
+    if (formEdit) {
+        formEdit.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            const submitBtn = e.target.querySelector('button[type="submit"]');
+            submitBtn.disabled = true;
+            submitBtn.textContent = '保存中...';
+
+            try {
+                const response = await fetch(`${API_BASE}/update`, {
+                    method: 'POST',
+                    body: formData
+                });
+                const result = await response.json();
+                if (result.status === 'success') {
+                    showStatus(result.msg, 'success');
+                    setTimeout(() => goToPage('page-menu'), 1500);
+                } else {
+                    showStatus(result.msg, 'error');
+                }
+            } catch (error) {
+                console.error('更新失败:', error);
+                showStatus('更新失败，请检查网络', 'error');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = '保存修改';
+            }
+        });
+    }
+
+    // 删除页面 - 类别下拉框事件
+    const deleteCategorySelect = document.getElementById('delete-category-select');
+    if (deleteCategorySelect) {
+        deleteCategorySelect.addEventListener('change', function() {
+            if (this.value) {
+                loadDeleteData();
+            } else {
+                clearDeleteList();
+            }
+        });
+    }
+});
+
+// 修改页面
+function initEditPage() {
+    goToPage('page-edit');
+    clearEditForm();
+    loadCategories('edit-category');
+}
+
+function clearEditForm() {
+    const sceneSelect = document.getElementById('edit-scene');
+    if (sceneSelect) {
+        sceneSelect.innerHTML = '<option value="">选择场景</option>';
+    }
+    const formEdit = document.getElementById('form-edit');
+    if (formEdit) {
+        formEdit.classList.add('hidden');
+    }
+    document.querySelectorAll('#form-edit .img-preview').forEach(img => {
+        img.src = '';
+        img.style.display = 'none';
+    });
+}
+
+// 删除页面
+function initDeletePage() {
+    goToPage('page-delete');
+    clearDeleteList();
+    
+    // 刷新下拉框
+    loadCategories('delete-category-select');
+    loadCategories('delete-category-select-full');
+
+    setTimeout(() => {
+        const select = document.getElementById('delete-category-select');
+        if (select && select.value) {
+            loadDeleteData();
+        }
+    }, 500); 
+}
+
+function clearDeleteList() {
+    const tbody = document.getElementById('delete-table-body');
+    if (tbody) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 20px; color: #999;">请先选择类别并加载数据</td></tr>';
+    }
+}
+    async function loadDeleteData() {
+        const categoryId = document.getElementById('delete-category-select').value;
+        if (!categoryId) {
+            showStatus('请先选择类别', 'error');
+            return;
+        }
+
+        try {
+            const response = await fetch(`${API_BASE}/records?category=${encodeURIComponent(categoryId)}`);
+            const records = await response.json();
+            
+            const tbody = document.getElementById('delete-table-body');
+            if (records.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="14" style="text-align: center; padding: 20px; color: #999;">该类别下暂无数据</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = '';
+            records.forEach(record => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${record.id}</td>
+                    <td>${record.scene_name}</td>
+                    <td>${record.scene_desc || '-'}</td>
+                    <td>${record.dataset_link || '-'}</td>
+                    <td>${record.dataset_desc || '-'}</td>
+                    <td>${record.algo_type || '-'}</td>
+                    <td>${record.pc_result_img_1 ? '<img src="/files/' + record.pc_result_img_1 + '" style="max-width:50px;max-height:50px;">' : '-'}</td>
+                    <td>${record.pc_result_img_2 ? '<img src="/files/' + record.pc_result_img_2 + '" style="max-width:50px;max-height:50px;">' : '-'}</td>
+                    <td>${record.pc_accuracy_img ? '<img src="/files/' + record.pc_accuracy_img + '" style="max-width:50px;max-height:50px;">' : '-'}</td>
+                    <td>${record.board_raw_img ? '<img src="/files/' + record.board_raw_img + '" style="max-width:50px;max-height:50px;">' : '-'}</td>
+                    <td>${record.board_pt_img ? '<img src="/files/' + record.board_pt_img + '" style="max-width:50px;max-height:50px;">' : '-'}</td>
+                    <td>${record.board_bin_img ? '<img src="/files/' + record.board_bin_img + '" style="max-width:50px;max-height:50px;">' : '-'}</td>
+                    <td>${record.board_log_img ? '<img src="/files/' + record.board_log_img + '" style="max-width:50px;max-height:50px;">' : '-'}</td>
+                    <td>${record.remark_text || '-'}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        } catch (error) {
+            console.error('加载删除数据失败:', error);
+            showStatus('加载数据失败', 'error');
+        }
+    }
+
+    function singleDelete(id) {
+        if (confirm('确定要删除这条数据吗？此操作不可撤销！')) {
+            batchDelete([id]);
+        }
+    }
+
+    async function batchDelete(ids = null) {
+        let idsToDelete;
+        if (ids) {
+            idsToDelete = ids; // 从单个删除传入
+        } else {
+            // 从表格中获取选中的ID
+            idsToDelete = Array.from(document.querySelectorAll('#delete-tbody input[type="checkbox"]:checked'))
+                                .map(cb => parseInt(cb.value));
+        }
+
+        if (idsToDelete.length === 0) {
+            showStatus('请至少选择一项', 'error');
+            return;
+        }
+
+        if (!confirm(`确定要删除选中的 ${idsToDelete.length} 条数据吗？此操作不可撤销！`)) {
+            return;
+        }
+
+        try {
+            const response = await fetch(`${API_BASE}/delete`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ids: idsToDelete })
+            });
+            const result = await response.json();
+            if (result.status === 'success') {
+                showStatus(result.msg, 'success');
+                loadDeleteData(); // 重新加载列表
+            } else {
+                showStatus(result.msg, 'error');
+            }
+        } catch (error) {
+            console.error('删除失败:', error);
+            showStatus('删除失败，请检查网络', 'error');
+        }
+    }
+
+    async function confirmDeleteCategory() {
+        const categoryId = document.getElementById('delete-category-select-full').value;
+        if (!categoryId) {
+            showStatus('请先选择一个类别', 'error');
+            return;
+        }
+
+        if (confirm(`确定要删除整个【${categoryId}】类别及其下所有数据吗？此操作不可撤销！`)) {
+            // 后端未提供按类别删除的接口，需要先获取该类别下的所有ID，然后批量删除
+            try {
+                const response = await fetch(`${API_BASE}/records?category=${encodeURIComponent(categoryId)}`);
+                const records = await response.json();
+                const idsToDelete = records.map(r => r.id);
+                if (idsToDelete.length > 0) {
+                    await batchDelete(idsToDelete);
+                } else {
+                    showStatus('该类别下无数据可删除', 'info');
+                }
+            } catch (error) {
+                console.error('获取类别数据失败:', error);
+                showStatus('获取类别数据失败', 'error');
+            }
+        }
+    }
+
+    //查询页面
+    function initSearchPage() {
+        goToPage('page-search');
+        document.getElementById('keywordInput').value = '';
+        document.getElementById('tableBody').innerHTML = '<tr><td colspan="19" style="text-align: center; padding: 20px; color: #999;">请输入关键词进行搜索</td></tr>';
+    }
+
+    async function performSearch() {
+        const keyword = document.getElementById('keywordInput').value.trim();
+        if (!keyword) {
+            showStatus('请输入搜索关键词', 'error');
+            return;
+        }
+
+        try {
+            const response = await fetch(`${API_BASE}/search-keyword?keyword=${encodeURIComponent(keyword)}`);
+            const records = await response.json();
+            
+            const tbody = document.getElementById('tableBody');
+            if (records.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="19" style="text-align: center; padding: 20px; color: #999;">未找到匹配数据</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = '';
+            records.forEach(record => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${record.category || '-'}</td>
+                    <td>${record.id || '-'}</td>
+                    <td>${record.scene_name || '-'}</td>
+                    <td>${(record.scene_desc || '').substring(0, 20)}...</td>
+                    <td>${record.dataset_link ? `<a href="${record.dataset_link}" target="_blank">链接</a>` : '-'}</td>
+                    <td>${(record.dataset_desc || '').substring(0, 20)}...</td>
+                    <td>${record.algo_type || '-'}</td>
+                    <td>${record.pc_result_img_1 ? `<img src="/files/${record.pc_result_img_1}" style="max-width: 50px; max-height: 50px;">` : '-'}</td>
+                    <td>${record.pc_result_img_2 ? `<img src="/files/${record.pc_result_img_2}" style="max-width: 50px; max-height: 50px;">` : '-'}</td>
+                    <td>${record.pc_accuracy_img ? `<img src="/files/${record.pc_accuracy_img}" style="max-width: 50px; max-height: 50px;">` : '-'}</td>
+                    <td>${record.map_avl || '-'}</td>
+                    <td>${record.board_raw_img ? `<img src="/files/${record.board_raw_img}" style="max-width: 50px; max-height: 50px;">` : '-'}</td>
+                    <td>${record.board_pt_img ? `<img src="/files/${record.board_pt_img}" style="max-width: 50px; max-height: 50px;">` : '-'}</td>
+                    <td>${record.board_bin_img ? `<img src="/files/${record.board_bin_img}" style="max-width: 50px; max-height: 50px;">` : '-'}</td>
+                    <td>${record.board_pref || '-'}</td>
+                    <td>${record.board_log_img ? `<img src="/files/${record.board_log_img}" style="max-width: 50px; max-height: 50px;">` : '-'}</td>
+                    <td>${record.bin_location || '-'}</td>
+                    <td>${record.remark_text || '-'}</td>
+                    <td>${record.created_at || '-'}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        } catch (error) {
+            console.error('搜索失败:', error);
+            showStatus('搜索失败，请检查网络', 'error');
+        }
+    }
+//导出PDF
+function exportToPDF() {
+    console.log('exportToPDF function called');
+    
+    // 获取搜索页面的容器
+    const pageSearch = document.getElementById('page-search');
+    if (!pageSearch) {
+        showStatus('未找到搜索页面', 'error');
+        return;
+    }
+
+    // 简单校验是否有真实数据
+    const tableBody = document.getElementById('tableBody');
+    const tbodyRows = tableBody.querySelectorAll('tr');
+    if (tbodyRows.length === 0 || (tbodyRows.length === 1 && tbodyRows[0].textContent.includes('请输入关键词进行搜索'))) {
+        showStatus('当前没有可导出的数据', 'error');
+        return;
+    }
+
+    // 创建打印窗口
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) {
+        showStatus('无法打开打印窗口，请检查浏览器弹窗设置', 'error');
+        return;
+    }
+
+    // 构建打印内容
+    const printContent = `
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <meta charset="UTF-8">
+            <title>场景库报表</title>
+            <style>
+                body { font-family: "Microsoft YaHei", Arial, sans-serif; padding: 20px; }
+                table { border-collapse: collapse; width: 100%; font-size: 10px; }
+                th, td { border: 1px solid #ddd; padding: 4px; text-align: center; }
+                th { background-color: #f2f2f2; }
+                img { max-width: 60px; max-height: 60px; }
+                h1 { text-align: center; color: #333; }
+                .print-date { text-align: right; color: #666; margin-bottom: 10px; }
+            </style>
+        </head>
+        <body>
+            <h1>场景导出表</h1>
+            <div class="print-date">导出时间: ${new Date().toLocaleString()}</div>
+            ${document.getElementById('resultTable').outerHTML}
+        </body>
+        </html>
+    `;
+
+    printWindow.document.write(printContent);
+    printWindow.document.close();
+
+    // 等待文档加载后执行打印
+    printWindow.onload = function() {
+        printWindow.print();
+        // 打印后自动关闭窗口（可选）
+        setTimeout(function() {
+            printWindow.close();
+        }, 1000);
+        showStatus('PDF导出成功！请在打印对话框中选择"另存为PDF"', 'success');
+    };
+}
+
+        
+    
+
+    </script>
+    </body>
+    </html>
