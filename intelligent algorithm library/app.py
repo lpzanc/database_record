@@ -20,10 +20,7 @@ UPLOAD_FOLDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'upload
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
 
-#图片存放路径，服务器中真实路径
-'''
-BASE_IMAGE_DIR = "/mnt/e283a6ab-be5e-4369-819e-39943d397d66/XTIC/场景库" 
-'''
+
 
 def get_db_connection():
     """连接 MySQL 数据库"""
@@ -43,17 +40,14 @@ def get_db_connection():
         return None
 
 def save_file_to_system(file, category_name, scene_name):
-    """
-    保存上传的文件到文件系统，并返回存储路径
-    防止重名：使用 UUID 重命名
-    """
+
     if not file:
         return None
         
     ext = file.filename.rsplit('.', 1)[1].lower()
     unique_filename = f"{uuid.uuid4().hex}.{ext}"
     
-    # 构建子目录：uploads/智慧交通与车辆/场景名称/
+    # 构建子目录：uploads/
     safe_category = "".join(c for c in category_name if c not in r'\/:*?"<>|')
     safe_scene = "".join(c for c in scene_name if c not in r'\/:*?"<>|')
     
@@ -131,7 +125,7 @@ def save_record():
         return jsonify({"status": "error", "msg": "数据库连接失败"}), 500
         
     try:
-        # --- 处理表单数据 ---
+        # 处理表单数据
         category_name = request.form.get('category')
         scene_name = request.form.get('scene_name')
         
@@ -229,29 +223,43 @@ def search_records():
             if category_filter:
                 # 模糊匹配类别名称
                 cursor.execute('''
-                    SELECT id, scene_name, scene_desc, dataset_link, pc_result_img_1 
-                    FROM Records 
+                    SELECT * FROM Records 
                     WHERE category LIKE %s
                 ''', (f'%{category_filter}%',))
             else:
                 cursor.execute('''
-                    SELECT id, scene_name, scene_desc, dataset_link, pc_result_img_1 
-                    FROM Records 
+                    SELECT * FROM Records 
                     LIMIT 100
                 ''')
                 
             rows = cursor.fetchall()
             
-            # 转换为前端需要的格式
+            
             data = []
             for row in rows:
-                # 拼凑一个 text 字段给前端显示
+                
                 text_preview = f"链接: {row['dataset_link'] or '无'} | 说明: {row['scene_desc'][:10] or '无'}"
                 has_img = bool(row['pc_result_img_1']) # 有任意一张图则说明有图
                 
                 data.append({
                     "id": row['id'],
                     "scene_name": row['scene_name'],
+                    "scene_desc": row['scene_desc'],
+                    "dataset_link": row['dataset_link'],
+                    "dataset_desc": row['dataset_desc'],
+                    "algo_type": row['algo_type'],
+                    "pc_result_img_1": row['pc_result_img_1'],
+                    "pc_result_img_2": row['pc_result_img_2'],
+                    "pc_accuracy_img": row['pc_accuracy_img'],
+                    "map_avl": row['map_avl'],
+                    "board_raw_img": row['board_raw_img'],
+                    "board_pt_img": row['board_pt_img'],
+                    "board_bin_img": row['board_bin_img'],
+                    "board_pref": row['board_pref'],
+                    "board_log_img": row['board_log_img'],
+                    "bin_location": row['bin_location'],
+                    "remark_text": row['remark_text'],
+                    "remark_img": row['remark_img'],
                     "text": text_preview,
                     "has_img": has_img
                 })
@@ -432,17 +440,18 @@ def search_records_keyword():
     
     try:
         with conn.cursor() as cursor:
-            #模糊搜索P
+            #模糊搜索，添加category字段支持
             search_pattern = f'%{keyword}%'
             sql = '''
             SELECT * FROM Records 
-            WHERE scene_name LIKE %s 
+            WHERE category LIKE %s 
+               OR scene_name LIKE %s 
                OR scene_desc LIKE %s 
                OR algo_type LIKE %s 
                OR remark_text LIKE %s
                OR dataset_link LIKE %s
             '''
-            cursor.execute(sql, (search_pattern, search_pattern, search_pattern, search_pattern, search_pattern))
+            cursor.execute(sql, (search_pattern, search_pattern, search_pattern, search_pattern, search_pattern, search_pattern))
             rows = cursor.fetchall()
             return jsonify(rows)
     except Exception as e:
